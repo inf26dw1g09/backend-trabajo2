@@ -1,8 +1,15 @@
 const pool = require('../config/db');
+const { construirFiltros } = require('../utils/filtros');
 
+// Filtros: ?nombre= (contiene), ?nacionalidad=
 const getAutores = async (req, res) => {
+  const filtros = construirFiltros(req.query, [
+    { param: 'nombre', columna: 'nombre', tipo: 'contiene' },
+    { param: 'nacionalidad', columna: 'nacionalidad', tipo: 'igual' }
+  ]);
+  if (filtros.error) return res.status(400).json({ error: filtros.error });
   try {
-    const [rows] = await pool.query('SELECT * FROM autores');
+    const [rows] = await pool.query(`SELECT * FROM autores${filtros.where}`, filtros.valores);
     res.json(rows);
   } catch (error) {
     res.status(500).json({ error: 'Error al obtener los autores', detalles: error.message });
@@ -37,6 +44,9 @@ const createAutor = async (req, res) => {
 
 const updateAutor = async (req, res) => {
   const { nombre, nacionalidad, fecha_nacimiento } = req.body;
+  if (!nombre) {
+    return res.status(400).json({ error: 'El nombre del autor es obligatorio' });
+  }
   try {
     const [result] = await pool.query(
       'UPDATE autores SET nombre = ?, nacionalidad = ?, fecha_nacimiento = ? WHERE id = ?',
@@ -59,4 +69,16 @@ const deleteAutor = async (req, res) => {
   }
 };
 
-module.exports = { getAutores, getAutorById, createAutor, updateAutor, deleteAutor };
+// Relación 1:n -> GET /autores/:id/libros devuelve los libros de un autor
+const getLibrosDeAutor = async (req, res) => {
+  try {
+    const [autores] = await pool.query('SELECT id FROM autores WHERE id = ?', [req.params.id]);
+    if (autores.length === 0) return res.status(404).json({ error: 'Autor no encontrado' });
+    const [rows] = await pool.query('SELECT * FROM libros WHERE id_autor = ?', [req.params.id]);
+    res.json(rows);
+  } catch (error) {
+    res.status(500).json({ error: 'Error al obtener los libros del autor', detalles: error.message });
+  }
+};
+
+module.exports = { getAutores, getAutorById, createAutor, updateAutor, deleteAutor, getLibrosDeAutor };

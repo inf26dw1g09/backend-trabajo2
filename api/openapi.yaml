@@ -1,0 +1,546 @@
+openapi: 3.0.3
+info:
+  title: API Biblioteca
+  description: |
+    API REST para la gestión de una biblioteca: usuarios, autores, libros y préstamos.
+    Trabajo Práctico M2 de Desenvolvimento Web I (Universidade da Maia), grupo inf26dw1g09.
+
+    Relaciones:
+    - 1:n entre autores y libros (un autor tiene varios libros).
+    - m:n entre usuarios y libros, a través del recurso préstamos.
+  version: 1.0.0
+  contact:
+    name: Grupo inf26dw1g09
+    email: A051840@umaia.pt
+servers:
+  - url: http://localhost:3000
+    description: Local (Docker Compose o npm run dev)
+tags:
+  - name: Usuarios
+  - name: Autores
+  - name: Libros
+  - name: Prestamos
+
+paths:
+  # ---------------------------------------------------------------- USUARIOS
+  /usuarios:
+    get:
+      tags: [Usuarios]
+      summary: Listar usuarios
+      operationId: getUsuarios
+      parameters:
+        - name: nombre
+          in: query
+          description: Busca el texto en el nombre y los apellidos
+          schema: { type: string, example: martín }
+        - name: email
+          in: query
+          description: Email exacto
+          schema: { type: string, format: email }
+      responses:
+        '200':
+          description: Lista de usuarios
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Usuario' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Usuarios]
+      summary: Crear un usuario
+      operationId: createUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioInput' }
+      responses:
+        '201':
+          description: Usuario creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /usuarios/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Usuarios]
+      summary: Obtener un usuario
+      operationId: getUsuarioById
+      responses:
+        '200':
+          description: El usuario
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    put:
+      tags: [Usuarios]
+      summary: Modificar un usuario
+      operationId: updateUsuario
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UsuarioInput' }
+      responses:
+        '200':
+          description: Usuario modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      tags: [Usuarios]
+      summary: Borrar un usuario (y sus préstamos)
+      operationId: deleteUsuario
+      responses:
+        '200': { $ref: '#/components/responses/Borrado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /usuarios/{id}/prestamos:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Usuarios]
+      summary: Préstamos de un usuario (relación m:n con libros)
+      operationId: getPrestamosDeUsuario
+      responses:
+        '200':
+          description: Préstamos del usuario, con el título de cada libro
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Prestamo' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  # ----------------------------------------------------------------- AUTORES
+  /autores:
+    get:
+      tags: [Autores]
+      summary: Listar autores
+      operationId: getAutores
+      parameters:
+        - name: nombre
+          in: query
+          description: Busca el texto en el nombre
+          schema: { type: string, example: garcía }
+        - name: nacionalidad
+          in: query
+          description: Nacionalidad exacta
+          schema: { type: string, example: Española }
+      responses:
+        '200':
+          description: Lista de autores
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Autor' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Autores]
+      summary: Crear un autor
+      operationId: createAutor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AutorInput' }
+      responses:
+        '201':
+          description: Autor creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Autor' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /autores/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Autores]
+      summary: Obtener un autor
+      operationId: getAutorById
+      responses:
+        '200':
+          description: El autor
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Autor' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    put:
+      tags: [Autores]
+      summary: Modificar un autor
+      operationId: updateAutor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AutorInput' }
+      responses:
+        '200':
+          description: Autor modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Autor' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      tags: [Autores]
+      summary: Borrar un autor (y en cascada sus libros y los préstamos de esos libros)
+      operationId: deleteAutor
+      responses:
+        '200': { $ref: '#/components/responses/Borrado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /autores/{id}/libros:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Autores]
+      summary: Libros de un autor (relación 1:n)
+      operationId: getLibrosDeAutor
+      responses:
+        '200':
+          description: Libros del autor
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Libro' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  # ------------------------------------------------------------------ LIBROS
+  /libros:
+    get:
+      tags: [Libros]
+      summary: Listar libros (con el nombre de su autor)
+      operationId: getLibros
+      parameters:
+        - name: titulo
+          in: query
+          description: Busca el texto en el título
+          schema: { type: string, example: sombra }
+        - name: genero
+          in: query
+          description: Género exacto
+          schema: { type: string, example: Misterio }
+        - name: disponible
+          in: query
+          description: true = en la biblioteca, false = prestado
+          schema: { type: boolean }
+        - name: id_autor
+          in: query
+          description: Solo los libros de este autor
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Lista de libros
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Libro' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Libros]
+      summary: Crear un libro
+      operationId: createLibro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibroInput' }
+      responses:
+        '201':
+          description: Libro creado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Libro' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /libros/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Libros]
+      summary: Obtener un libro
+      operationId: getLibroById
+      responses:
+        '200':
+          description: El libro
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Libro' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    put:
+      tags: [Libros]
+      summary: Modificar un libro
+      description: Si no se envía `disponible`, se mantiene el valor actual.
+      operationId: updateLibro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LibroInput' }
+      responses:
+        '200':
+          description: Libro modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Libro' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409': { $ref: '#/components/responses/Conflicto' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      tags: [Libros]
+      summary: Borrar un libro (y sus préstamos)
+      operationId: deleteLibro
+      responses:
+        '200': { $ref: '#/components/responses/Borrado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  # --------------------------------------------------------------- PRESTAMOS
+  /prestamos:
+    get:
+      tags: [Prestamos]
+      summary: Listar préstamos (con usuario y título del libro)
+      operationId: getPrestamos
+      parameters:
+        - name: devuelto
+          in: query
+          description: true = devueltos, false = activos
+          schema: { type: boolean }
+        - name: id_usuario
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: id_libro
+          in: query
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Lista de préstamos
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Prestamo' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    post:
+      tags: [Prestamos]
+      summary: Registrar un préstamo
+      description: El libro tiene que estar disponible. Al prestarlo pasa a `disponible = false`.
+      operationId: createPrestamo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrestamoInput' }
+      responses:
+        '201':
+          description: Préstamo registrado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prestamo' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+  /prestamos/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Prestamos]
+      summary: Obtener un préstamo
+      operationId: getPrestamoById
+      responses:
+        '200':
+          description: El préstamo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prestamo' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    put:
+      tags: [Prestamos]
+      summary: Modificar un préstamo (devolver o cambiar la fecha prevista)
+      description: |
+        Con `devuelto: true` el libro vuelve a estar disponible.
+        Con `devuelto: false` sobre un préstamo devuelto, el libro vuelve a quedar prestado (si nadie más lo tiene).
+      operationId: updatePrestamo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PrestamoUpdate' }
+      responses:
+        '200':
+          description: Préstamo modificado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Prestamo' }
+        '400': { $ref: '#/components/responses/PeticionIncorrecta' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+    delete:
+      tags: [Prestamos]
+      summary: Borrar un préstamo
+      description: Si el préstamo seguía activo, el libro vuelve a estar disponible.
+      operationId: deletePrestamo
+      responses:
+        '200': { $ref: '#/components/responses/Borrado' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '500': { $ref: '#/components/responses/ErrorServidor' }
+
+components:
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      description: Identificador numérico del recurso
+      schema: { type: integer, minimum: 1, example: 1 }
+
+  schemas:
+    Usuario:
+      type: object
+      properties:
+        id: { type: integer, readOnly: true, example: 1 }
+        nombre: { type: string, maxLength: 100, example: Jaime }
+        apellidos: { type: string, maxLength: 150, example: Martínez }
+        email: { type: string, format: email, maxLength: 150, example: jaime@ejemplo.com }
+        telefono: { type: string, maxLength: 20, nullable: true, example: '600111222' }
+        fecha_alta: { type: string, readOnly: true, example: '2026-12-03 10:15:00' }
+    UsuarioInput:
+      type: object
+      required: [nombre, apellidos, email]
+      properties:
+        nombre: { type: string, maxLength: 100, example: Lucía }
+        apellidos: { type: string, maxLength: 150, example: Pérez Díaz }
+        email: { type: string, format: email, maxLength: 150, example: lucia.nueva@ejemplo.com }
+        telefono: { type: string, maxLength: 20, nullable: true, example: '611222333' }
+
+    Autor:
+      type: object
+      properties:
+        id: { type: integer, readOnly: true, example: 3 }
+        nombre: { type: string, maxLength: 150, example: George Orwell }
+        nacionalidad: { type: string, maxLength: 100, nullable: true, example: Británica }
+        fecha_nacimiento: { type: string, format: date, nullable: true, example: '1903-06-25' }
+    AutorInput:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string, maxLength: 150, example: Clarice Lispector }
+        nacionalidad: { type: string, maxLength: 100, nullable: true, example: Brasileña }
+        fecha_nacimiento: { type: string, format: date, nullable: true, example: '1920-12-10' }
+
+    Libro:
+      type: object
+      properties:
+        id: { type: integer, readOnly: true, example: 3 }
+        titulo: { type: string, maxLength: 200, example: '1984' }
+        isbn: { type: string, maxLength: 20, example: 978-0451524935 }
+        genero: { type: string, maxLength: 100, nullable: true, example: Ciencia ficción }
+        anio_publicacion: { type: integer, nullable: true, example: 1949 }
+        disponible: { type: boolean, example: true }
+        id_autor: { type: integer, example: 3 }
+        autor_nombre: { type: string, readOnly: true, description: Solo en las consultas GET, example: George Orwell }
+    LibroInput:
+      type: object
+      required: [titulo, isbn, id_autor]
+      properties:
+        titulo: { type: string, maxLength: 200, example: Homenaje a Cataluña }
+        isbn: { type: string, maxLength: 20, example: 978-84-0000-999-1 }
+        genero: { type: string, maxLength: 100, nullable: true, example: Ensayo }
+        anio_publicacion: { type: integer, nullable: true, example: 1938 }
+        disponible: { type: boolean, default: true }
+        id_autor: { type: integer, example: 3 }
+
+    Prestamo:
+      type: object
+      properties:
+        id: { type: integer, readOnly: true, example: 1 }
+        id_usuario: { type: integer, example: 1 }
+        id_libro: { type: integer, example: 2 }
+        fecha_prestamo: { type: string, format: date, example: '2026-11-10' }
+        fecha_devolucion_prevista: { type: string, format: date, example: '2026-11-24' }
+        devuelto: { type: boolean, example: false }
+        usuario_nombre: { type: string, readOnly: true, description: Solo en las consultas GET, example: Jaime }
+        usuario_apellidos: { type: string, readOnly: true, description: Solo en las consultas GET, example: Martínez }
+        libro_titulo: { type: string, readOnly: true, description: Solo en las consultas GET, example: La sombra del viento }
+    PrestamoInput:
+      type: object
+      required: [id_usuario, id_libro, fecha_prestamo, fecha_devolucion_prevista]
+      properties:
+        id_usuario: { type: integer, example: 5 }
+        id_libro: { type: integer, example: 3 }
+        fecha_prestamo: { type: string, format: date, example: '2026-12-03' }
+        fecha_devolucion_prevista: { type: string, format: date, example: '2026-12-17' }
+    PrestamoUpdate:
+      type: object
+      properties:
+        fecha_devolucion_prevista: { type: string, format: date, example: '2026-12-24' }
+        devuelto: { type: boolean, example: true }
+
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: Libro no encontrado }
+        detalles: { type: string, description: Solo en errores 500 }
+    Mensaje:
+      type: object
+      properties:
+        mensaje: { type: string, example: Libro eliminado correctamente }
+
+  responses:
+    Borrado:
+      description: Recurso borrado
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Mensaje' }
+    PeticionIncorrecta:
+      description: Datos obligatorios que faltan o no son válidos (400)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NoEncontrado:
+      description: El recurso no existe (404)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflicto:
+      description: Valor único repetido, como el email o el ISBN (409)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ErrorServidor:
+      description: Error interno del servidor (500)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
