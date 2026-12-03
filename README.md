@@ -5,7 +5,9 @@ Trabajo de **Desenvolvimento Web I** (Informática, Universidade da Maia, curso 
 Grupo **inf26dw1g09**:
 
 - Jaime Martínez Moreno (A051840) – GitHub: [jamartinez26](https://github.com/jamartinez26)
-- Adrián _[apellidos]_ (_[nº de alumno]_) – GitHub: _[usuario]_
+- Adrián Pineda (A051585) – GitHub: [PinedaCaballero](https://github.com/PinedaCaballero)
+
+Trabajamos los dos juntos en el ordenador de Jaime; por eso todos los commits aparecen desde su cuenta de GitHub.
 
 ## Descripción breve del tema
 
