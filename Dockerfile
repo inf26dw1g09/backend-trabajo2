@@ -5,16 +5,13 @@ LABEL maintainer="Jaime Martínez Moreno <A051840@umaia.pt>"
 
 WORKDIR /app
 
-# Primero solo package*.json: si no cambian las dependencias, Docker reutiliza esta capa
+# Las dependencias (node_modules) se instalan antes en el PC con "npm install" y se copian
+# a la imagen. Motivo: en nuestro equipo el antivirus (Avast) intercepta las conexiones HTTPS
+# y "npm ci" dentro de Docker falla con UNABLE_TO_VERIFY_LEAF_SIGNATURE.
+# Las librerías que usamos son JavaScript puro, así que funcionan igual en Windows y en Linux.
+# (En un equipo sin ese problema se podría usar: COPY package*.json ./ + RUN npm ci --omit=dev)
 COPY package*.json ./
-# - ipv4first: evita los cuelgues de npm cuando la red de Docker no tiene IPv6
-# - reintentos y sin audit/fund: menos peticiones de red y más tolerancia a cortes
-# - si falla, se muestra el final del log de npm para poder ver la causa
-RUN NODE_OPTIONS=--dns-result-order=ipv4first npm ci --omit=dev --no-audit --no-fund \
-      --fetch-retries=5 --fetch-retry-mintimeout=20000 --fetch-retry-maxtimeout=120000 \
-    || (tail -n 40 /root/.npm/_logs/*-debug-0.log; exit 1)
-
-# Después el código de la aplicación
+COPY node_modules ./node_modules
 COPY src ./src
 
 ENV NODE_ENV=production

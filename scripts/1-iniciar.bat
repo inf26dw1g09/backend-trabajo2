@@ -10,6 +10,10 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
+if not exist node_modules\express (
+  echo Instalando dependencias de Node en el PC...
+  call npm install
+)
 echo Construyendo las imagenes y arrancando los contenedores (la primera vez tarda unos minutos)...
 docker compose up -d --build
 if errorlevel 1 (
