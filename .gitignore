@@ -1,3 +1,8 @@
 node_modules/
 .env
 .DS_Store
+
+# Archivos que crea Postman al abrir la carpeta (la colección oficial es api/biblioteca.postman_collection.json)
+.postman/
+postman/
+api/API Biblioteca - inf26dw1g09/
