@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { construirFiltros } = require('../utils/filtros');
+const { esEnteroPositivo, esFecha, esBooleano } = require('../utils/validacion');
 
 const SELECT_PRESTAMO = `
   SELECT p.*, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos, l.titulo AS libro_titulo
@@ -42,6 +43,16 @@ const createPrestamo = async (req, res) => {
   if (!id_usuario || !id_libro || !fecha_prestamo || !fecha_devolucion_prevista) {
     return res.status(400).json({ error: 'id_usuario, id_libro, fecha_prestamo y fecha_devolucion_prevista son obligatorios' });
   }
+  if (!esEnteroPositivo(id_usuario) || !esEnteroPositivo(id_libro)) {
+    return res.status(400).json({ error: 'id_usuario e id_libro deben ser números enteros positivos' });
+  }
+  if (!esFecha(fecha_prestamo) || !esFecha(fecha_devolucion_prevista)) {
+    return res.status(400).json({ error: 'Las fechas deben tener el formato AAAA-MM-DD' });
+  }
+  // Las fechas AAAA-MM-DD se pueden comparar como texto
+  if (fecha_devolucion_prevista < fecha_prestamo) {
+    return res.status(400).json({ error: 'fecha_devolucion_prevista no puede ser anterior a fecha_prestamo' });
+  }
   let conn;
   try {
     conn = await pool.getConnection();
@@ -71,14 +82,8 @@ const createPrestamo = async (req, res) => {
     await conn.query('UPDATE libros SET disponible = FALSE WHERE id = ?', [id_libro]);
 
     await conn.commit();
-    res.status(201).json({
-      id: result.insertId,
-      id_usuario,
-      id_libro,
-      fecha_prestamo,
-      fecha_devolucion_prevista,
-      devuelto: false
-    });
+    const [rows] = await pool.query(`${SELECT_PRESTAMO} WHERE p.id = ?`, [result.insertId]);
+    res.status(201).json(rows[0]);
   } catch (error) {
     if (conn) await conn.rollback().catch(() => {});
     res.status(500).json({ error: 'Error al registrar el préstamo', detalles: error.message });
@@ -89,6 +94,15 @@ const createPrestamo = async (req, res) => {
 
 const updatePrestamo = async (req, res) => {
   const { fecha_devolucion_prevista, devuelto } = req.body;
+  if (fecha_devolucion_prevista === undefined && devuelto === undefined) {
+    return res.status(400).json({ error: 'Hay que enviar fecha_devolucion_prevista y/o devuelto' });
+  }
+  if (devuelto !== undefined && !esBooleano(devuelto)) {
+    return res.status(400).json({ error: 'devuelto debe ser true o false (sin comillas)' });
+  }
+  if (fecha_devolucion_prevista !== undefined && !esFecha(fecha_devolucion_prevista)) {
+    return res.status(400).json({ error: 'fecha_devolucion_prevista debe tener el formato AAAA-MM-DD' });
+  }
   let conn;
   try {
     conn = await pool.getConnection();
@@ -102,8 +116,12 @@ const updatePrestamo = async (req, res) => {
 
     const actual = prestamos[0];
     const estabaDevuelto = Boolean(actual.devuelto);
-    const nuevoDevuelto = devuelto !== undefined ? Boolean(devuelto) : estabaDevuelto;
+    const nuevoDevuelto = devuelto !== undefined ? devuelto : estabaDevuelto;
     const nuevaFecha = fecha_devolucion_prevista || actual.fecha_devolucion_prevista;
+    if (nuevaFecha < actual.fecha_prestamo) {
+      await conn.rollback();
+      return res.status(400).json({ error: 'fecha_devolucion_prevista no puede ser anterior a fecha_prestamo' });
+    }
 
     if (estabaDevuelto && !nuevoDevuelto) {
       // Se "reabre" el préstamo: el libro tiene que estar libre y pasa a no disponible

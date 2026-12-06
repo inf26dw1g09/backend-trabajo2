@@ -12,6 +12,11 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+// Si la petición no trae body JSON, se usa un objeto vacío (así la validación responde 400 y no 500)
+app.use((req, res, next) => {
+  if (req.body === undefined) req.body = {};
+  next();
+});
 
 app.get('/', (req, res) => {
   res.json({

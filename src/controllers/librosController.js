@@ -1,5 +1,17 @@
 const pool = require('../config/db');
 const { construirFiltros } = require('../utils/filtros');
+const { esEnteroPositivo, esTexto } = require('../utils/validacion');
+
+// Comprueba el body de POST y PUT. Devuelve el mensaje de error o null si todo está bien.
+// "disponible" no se recibe: lo decide la API según los préstamos (ver prestamosController).
+const validarLibro = ({ titulo, isbn, id_autor, anio_publicacion }) => {
+  if (!esTexto(titulo) || !esTexto(isbn) || id_autor === undefined) return 'Título, ISBN e id_autor son obligatorios';
+  if (!esEnteroPositivo(id_autor)) return 'id_autor debe ser un número entero positivo';
+  if (anio_publicacion !== undefined && anio_publicacion !== null && !/^-?\d+$/.test(String(anio_publicacion))) {
+    return 'anio_publicacion debe ser un número entero';
+  }
+  return null;
+};
 
 const SELECT_LIBRO = `
   SELECT l.*, a.nombre AS autor_nombre
@@ -35,17 +47,17 @@ const getLibroById = async (req, res) => {
 };
 
 const createLibro = async (req, res) => {
-  const { titulo, isbn, genero, anio_publicacion, disponible, id_autor } = req.body;
-  if (!titulo || !isbn || !id_autor) {
-    return res.status(400).json({ error: 'Título, ISBN e id_autor son obligatorios' });
-  }
+  const errorValidacion = validarLibro(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
+  const { titulo, isbn, genero, anio_publicacion, id_autor } = req.body;
   try {
-    const disp = disponible !== undefined ? Boolean(disponible) : true;
+    // Un libro nuevo no tiene préstamos, así que siempre empieza disponible
     const [result] = await pool.query(
-      'INSERT INTO libros (titulo, isbn, genero, anio_publicacion, disponible, id_autor) VALUES (?, ?, ?, ?, ?, ?)',
-      [titulo, isbn, genero || null, anio_publicacion || null, disp, id_autor]
+      'INSERT INTO libros (titulo, isbn, genero, anio_publicacion, disponible, id_autor) VALUES (?, ?, ?, ?, TRUE, ?)',
+      [titulo, isbn, genero || null, anio_publicacion ?? null, id_autor]
     );
-    res.status(201).json({ id: result.insertId, titulo, isbn, genero: genero || null, anio_publicacion: anio_publicacion || null, disponible: disp, id_autor });
+    const [rows] = await pool.query(`${SELECT_LIBRO} WHERE l.id = ?`, [result.insertId]);
+    res.status(201).json(rows[0]);
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'El ISBN ya existe en el catálogo' });
@@ -58,16 +70,14 @@ const createLibro = async (req, res) => {
 };
 
 const updateLibro = async (req, res) => {
-  const { titulo, isbn, genero, anio_publicacion, disponible, id_autor } = req.body;
-  if (!titulo || !isbn || !id_autor) {
-    return res.status(400).json({ error: 'Título, ISBN e id_autor son obligatorios' });
-  }
+  const errorValidacion = validarLibro(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
+  const { titulo, isbn, genero, anio_publicacion, id_autor } = req.body;
   try {
-    // Si no se envía "disponible", se mantiene el valor actual (COALESCE)
-    const disp = disponible !== undefined ? Boolean(disponible) : null;
+    // "disponible" no se toca aquí: solo cambia al prestar o devolver el libro
     const [result] = await pool.query(
-      'UPDATE libros SET titulo = ?, isbn = ?, genero = ?, anio_publicacion = ?, disponible = COALESCE(?, disponible), id_autor = ? WHERE id = ?',
-      [titulo, isbn, genero || null, anio_publicacion || null, disp, id_autor, req.params.id]
+      'UPDATE libros SET titulo = ?, isbn = ?, genero = ?, anio_publicacion = ?, id_autor = ? WHERE id = ?',
+      [titulo, isbn, genero || null, anio_publicacion ?? null, id_autor, req.params.id]
     );
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Libro no encontrado' });
     const [rows] = await pool.query(`${SELECT_LIBRO} WHERE l.id = ?`, [req.params.id]);

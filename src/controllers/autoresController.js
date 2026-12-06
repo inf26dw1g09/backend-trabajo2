@@ -1,5 +1,13 @@
 const pool = require('../config/db');
 const { construirFiltros } = require('../utils/filtros');
+const { esFecha, esTexto } = require('../utils/validacion');
+
+// Comprueba el body de POST y PUT. Devuelve el mensaje de error o null si todo está bien.
+const validarAutor = ({ nombre, fecha_nacimiento }) => {
+  if (!esTexto(nombre)) return 'El nombre del autor es obligatorio';
+  if (fecha_nacimiento && !esFecha(fecha_nacimiento)) return 'fecha_nacimiento debe tener el formato AAAA-MM-DD';
+  return null;
+};
 
 // Filtros: ?nombre= (contiene), ?nacionalidad=
 const getAutores = async (req, res) => {
@@ -28,9 +36,8 @@ const getAutorById = async (req, res) => {
 
 const createAutor = async (req, res) => {
   const { nombre, nacionalidad, fecha_nacimiento } = req.body;
-  if (!nombre) {
-    return res.status(400).json({ error: 'El nombre del autor es obligatorio' });
-  }
+  const errorValidacion = validarAutor(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
   try {
     const [result] = await pool.query(
       'INSERT INTO autores (nombre, nacionalidad, fecha_nacimiento) VALUES (?, ?, ?)',
@@ -44,9 +51,8 @@ const createAutor = async (req, res) => {
 
 const updateAutor = async (req, res) => {
   const { nombre, nacionalidad, fecha_nacimiento } = req.body;
-  if (!nombre) {
-    return res.status(400).json({ error: 'El nombre del autor es obligatorio' });
-  }
+  const errorValidacion = validarAutor(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
   try {
     const [result] = await pool.query(
       'UPDATE autores SET nombre = ?, nacionalidad = ?, fecha_nacimiento = ? WHERE id = ?',

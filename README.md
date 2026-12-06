@@ -16,6 +16,8 @@ API REST para gestionar una biblioteca: **usuarios**, **autores**, **libros** y 
 - Relación **1:n**: un autor tiene varios libros.
 - Relación **m:n**: usuarios ↔ libros, a través de los préstamos.
 
+![Arquitectura del sistema](doc/images/arquitectura.png)
+
 ## Inicio rápido
 
 Requisito: [Docker Desktop](https://www.docker.com/products/docker-desktop/) en marcha.
@@ -40,7 +42,8 @@ Más detalles en el [Capítulo 3](doc/c3.md).
 | [`api/biblioteca.postman_collection.json`](api/biblioteca.postman_collection.json) | Colección de Postman |
 | [`Dockerfile`](Dockerfile) | Imagen de la API |
 | [`docker-compose.yml`](docker-compose.yml) | Aplicación multi-contenedor (Node.js + MySQL) |
-| [`doc/`](doc) | Capítulos del informe |
+| [`doc/`](doc) | Capítulos del informe (imágenes en `doc/images/`) |
+| [`scripts/`](scripts) | Accesos directos para Windows: arrancar, parar, reiniciar datos, subir a Docker Hub y a GitHub |
 
 ## Imágenes en Docker Hub
 

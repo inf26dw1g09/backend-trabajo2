@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "471223f9-4e9e-5aa5-a683-e4ea893f99e6",
     "name": "API Biblioteca - inf26dw1g09",
-    "description": "Colección para probar la API REST de la biblioteca (Trabajo M2, Desenvolvimento Web I, UMAIA).\n\nEjecutar las carpetas en orden (o la colección entera con el Runner): los POST guardan el id creado en variables que usan los PUT y DELETE siguientes.",
+    "description": "Colección para probar la API REST de la biblioteca (Trabajo M2, Desenvolvimento Web I, UMAIA).\n\nEjecutar las carpetas en orden (o la colección entera con el Runner): los POST guardan el id creado en variables que usan los PUT y DELETE siguientes.\n\nIncluye casos de error de validación (400): email no válido, fecha no válida, tipos incorrectos y fechas incoherentes.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -288,6 +288,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nombre\": \"Sin\",\n  \"apellidos\": \"Email\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear usuario con email no válido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Mal\",\n  \"apellidos\": \"Email\",\n  \"email\": \"esto-no-es-un-email\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -638,6 +681,49 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nacionalidad\": \"Española\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Crear autor con fecha no válida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/autores",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "autores"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Fecha Mala\",\n  \"fecha_nacimiento\": \"31/12/1900\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1043,6 +1129,49 @@
           }
         },
         {
+          "name": "Crear libro con id_autor no numérico (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/libros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "libros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"titulo\": \"Tipo malo\",\n  \"isbn\": \"978-84-9999-003-1\",\n  \"id_autor\": \"tres\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Modificar libro",
           "event": [
             {
@@ -1282,6 +1411,49 @@
           }
         },
         {
+          "name": "Préstamo con devolución antes del préstamo (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prestamos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prestamos"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": 5,\n  \"id_libro\": 1,\n  \"fecha_prestamo\": \"2026-12-10\",\n  \"fecha_devolucion_prevista\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Crear préstamo",
           "event": [
             {
@@ -1355,6 +1527,50 @@
                 "libros",
                 "{{libroId}}"
               ]
+            }
+          }
+        },
+        {
+          "name": "Devolver con \"devuelto\" como texto (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Responde 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/prestamos/{{prestamoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "prestamos",
+                "{{prestamoId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"devuelto\": \"true\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },

@@ -298,7 +298,9 @@ paths:
     put:
       tags: [Libros]
       summary: Modificar un libro
-      description: Si no se envía `disponible`, se mantiene el valor actual.
+      description: |
+        `disponible` no se puede modificar aquí: la API lo cambia sola al prestar
+        o devolver el libro (recurso `prestamos`), para que siempre coincida con los préstamos activos.
       operationId: updateLibro
       requestBody:
         required: true
@@ -354,7 +356,9 @@ paths:
     post:
       tags: [Prestamos]
       summary: Registrar un préstamo
-      description: El libro tiene que estar disponible. Al prestarlo pasa a `disponible = false`.
+      description: |
+        El libro tiene que estar disponible. Al prestarlo pasa a `disponible = false`.
+        Las fechas van en formato `AAAA-MM-DD` y `fecha_devolucion_prevista` no puede ser anterior a `fecha_prestamo`.
       operationId: createPrestamo
       requestBody:
         required: true
@@ -435,7 +439,7 @@ components:
         apellidos: { type: string, maxLength: 150, example: Martínez }
         email: { type: string, format: email, maxLength: 150, example: jaime@ejemplo.com }
         telefono: { type: string, maxLength: 20, nullable: true, example: '600111222' }
-        fecha_alta: { type: string, readOnly: true, example: '2026-12-03 10:15:00' }
+        fecha_alta: { type: string, readOnly: true, description: Fecha y hora de registro (AAAA-MM-DD hh:mm:ss), example: '2026-12-03 10:15:00' }
     UsuarioInput:
       type: object
       required: [nombre, apellidos, email]
@@ -468,7 +472,7 @@ components:
         isbn: { type: string, maxLength: 20, example: 978-0451524935 }
         genero: { type: string, maxLength: 100, nullable: true, example: Ciencia ficción }
         anio_publicacion: { type: integer, nullable: true, example: 1949 }
-        disponible: { type: boolean, example: true }
+        disponible: { type: boolean, readOnly: true, description: 'false mientras el libro tenga un préstamo activo (lo gestiona la API)', example: true }
         id_autor: { type: integer, example: 3 }
         autor_nombre: { type: string, readOnly: true, description: Solo en las consultas GET, example: George Orwell }
     LibroInput:
@@ -479,8 +483,7 @@ components:
         isbn: { type: string, maxLength: 20, example: 978-84-0000-999-1 }
         genero: { type: string, maxLength: 100, nullable: true, example: Ensayo }
         anio_publicacion: { type: integer, nullable: true, example: 1938 }
-        disponible: { type: boolean, default: true }
-        id_autor: { type: integer, example: 3 }
+        id_autor: { type: integer, minimum: 1, example: 3 }
 
     Prestamo:
       type: object
@@ -498,12 +501,14 @@ components:
       type: object
       required: [id_usuario, id_libro, fecha_prestamo, fecha_devolucion_prevista]
       properties:
-        id_usuario: { type: integer, example: 5 }
-        id_libro: { type: integer, example: 3 }
+        id_usuario: { type: integer, minimum: 1, example: 5 }
+        id_libro: { type: integer, minimum: 1, example: 3 }
         fecha_prestamo: { type: string, format: date, example: '2026-12-03' }
         fecha_devolucion_prevista: { type: string, format: date, example: '2026-12-17' }
     PrestamoUpdate:
       type: object
+      minProperties: 1
+      description: Hay que enviar al menos uno de los dos campos
       properties:
         fecha_devolucion_prevista: { type: string, format: date, example: '2026-12-24' }
         devuelto: { type: boolean, example: true }
@@ -525,7 +530,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Mensaje' }
     PeticionIncorrecta:
-      description: Datos obligatorios que faltan o no son válidos (400)
+      description: Datos obligatorios que faltan, con tipo o formato incorrecto (fechas, email, números), filtro no válido o libro ya prestado (400)
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }

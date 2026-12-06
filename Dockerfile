@@ -5,14 +5,15 @@ LABEL maintainer="Jaime Martínez Moreno <A051840@umaia.pt>"
 
 WORKDIR /app
 
-# Las dependencias (node_modules) se instalan antes en el PC con "npm install" y se copian
-# a la imagen. Motivo: en nuestro equipo el antivirus (Avast) intercepta las conexiones HTTPS
-# y "npm ci" dentro de Docker falla con UNABLE_TO_VERIFY_LEAF_SIGNATURE.
-# Las librerías que usamos son JavaScript puro, así que funcionan igual en Windows y en Linux.
-# (En un equipo sin ese problema se podría usar: COPY package*.json ./ + RUN npm ci --omit=dev)
-COPY package*.json ./
-COPY node_modules ./node_modules
-COPY src ./src
+# Se copia el proyecto (lo que excluye .dockerignore no entra: .env, .git, doc, db, api...).
+# Si en el PC ya existe node_modules (ejecutado "npm install"), se aprovecha tal cual.
+# Si no existe (por ejemplo, al descargar el ZIP o clonar el repositorio), se instalan
+# las dependencias aquí con "npm ci". Motivo de las dos vías: en el equipo de Jaime el
+# antivirus (Avast) intercepta el HTTPS y "npm ci" dentro de Docker fallaba con
+# UNABLE_TO_VERIFY_LEAF_SIGNATURE; las librerías son JavaScript puro, así que las
+# instaladas en Windows funcionan igual en Linux.
+COPY . .
+RUN if [ ! -d node_modules/express ]; then npm ci --omit=dev; fi
 
 ENV NODE_ENV=production
 ENV PORT=3000

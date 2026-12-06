@@ -1,5 +1,14 @@
 const pool = require('../config/db');
 const { construirFiltros } = require('../utils/filtros');
+const { esEmail, esTexto } = require('../utils/validacion');
+
+// Comprueba el body de POST y PUT. Devuelve el mensaje de error o null si todo está bien.
+const validarUsuario = ({ nombre, apellidos, email, telefono }) => {
+  if (!esTexto(nombre) || !esTexto(apellidos) || !email) return 'Nombre, apellidos y email son obligatorios';
+  if (!esEmail(email)) return 'El email no tiene un formato válido';
+  if (telefono !== undefined && telefono !== null && typeof telefono !== 'string') return 'El teléfono debe ser un texto';
+  return null;
+};
 
 // Filtros: ?nombre= (busca en nombre y apellidos), ?email=
 const getUsuarios = async (req, res) => {
@@ -28,15 +37,15 @@ const getUsuarioById = async (req, res) => {
 
 const createUsuario = async (req, res) => {
   const { nombre, apellidos, email, telefono } = req.body;
-  if (!nombre || !apellidos || !email) {
-    return res.status(400).json({ error: 'Nombre, apellidos y email son obligatorios' });
-  }
+  const errorValidacion = validarUsuario(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
   try {
     const [result] = await pool.query(
       'INSERT INTO usuarios (nombre, apellidos, email, telefono) VALUES (?, ?, ?, ?)',
       [nombre, apellidos, email, telefono || null]
     );
-    res.status(201).json({ id: result.insertId, nombre, apellidos, email, telefono: telefono || null });
+    const [rows] = await pool.query('SELECT * FROM usuarios WHERE id = ?', [result.insertId]);
+    res.status(201).json(rows[0]);
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'El email ya está registrado' });
@@ -47,16 +56,16 @@ const createUsuario = async (req, res) => {
 
 const updateUsuario = async (req, res) => {
   const { nombre, apellidos, email, telefono } = req.body;
-  if (!nombre || !apellidos || !email) {
-    return res.status(400).json({ error: 'Nombre, apellidos y email son obligatorios' });
-  }
+  const errorValidacion = validarUsuario(req.body);
+  if (errorValidacion) return res.status(400).json({ error: errorValidacion });
   try {
     const [result] = await pool.query(
       'UPDATE usuarios SET nombre = ?, apellidos = ?, email = ?, telefono = ? WHERE id = ?',
       [nombre, apellidos, email, telefono || null, req.params.id]
     );
     if (result.affectedRows === 0) return res.status(404).json({ error: 'Usuario no encontrado' });
-    res.json({ id: Number(req.params.id), nombre, apellidos, email, telefono: telefono || null });
+    const [rows] = await pool.query('SELECT * FROM usuarios WHERE id = ?', [req.params.id]);
+    res.json(rows[0]);
   } catch (error) {
     if (error.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'El email ya pertenece a otro usuario' });
